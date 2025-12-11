@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Прогноз ТО{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Прогноз технического обслуживания</h1>
+    <p class="text-muted mb-0">Прогнозирование дат следующего ТО на основе среднего дневного пробега</p>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Транспорт</th>
+                        <th>Текущий пробег</th>
+                        <th>До ТО (км)</th>
+                        <th>До ТО (дней)</th>
+                        <th>Прогноз даты</th>
+                        <th>Статус</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in predictions %}
+                    <tr class="{{ 'table-danger' if p.km_until <= 0 else 'table-warning' if p.km_until <= 500 else '' }}">
+                        <td>
+                            <a href="{{ url_for('vehicles.view', id=p.vehicle.id) }}" class="text-decoration-none">
+                                <span class="fw-medium">{{ p.vehicle.registration_number }}</span>
+                            </a>
+                            <small class="d-block text-muted">{{ p.vehicle.brand }} {{ p.vehicle.model }}</small>
+                        </td>
+                        <td>{{ "{:,}".format(p.vehicle.current_mileage) }} км</td>
+                        <td>
+                            {% if p.km_until <= 0 %}
+                            <span class="text-danger fw-bold">Превышен</span>
+                            {% else %}
+                            {{ "{:,}".format(p.km_until) }} км
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p.days_until is not none %}
+                            {{ p.days_until }} дн.
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p.predicted_date %}
+                            {{ p.predicted_date.strftime('%d.%m.%Y') }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p.km_until <= 0 %}
+                            <span class="badge bg-danger">Требуется ТО</span>
+                            {% elif p.km_until <= 500 %}
+                            <span class="badge bg-warning text-dark">Скоро</span>
+                            {% else %}
+                            <span class="badge bg-success">Норма</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if current_user.can_edit() %}
+                            <a href="{{ url_for('maintenance.create') }}?vehicle_id={{ p.vehicle.id }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-plus"></i> ТО
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center py-4 text-muted">Нет данных</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

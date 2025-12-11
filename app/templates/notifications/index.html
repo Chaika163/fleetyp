@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Уведомления{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title">Уведомления</h1>
+        <p class="text-muted mb-0">{% if show_unread %}Непрочитанные{% else %}Все{% endif %} уведомления</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if unread_count > 0 %}
+        <a href="{{ url_for('notifications.mark_all_read') }}" class="btn btn-outline-primary">
+            <i class="bi bi-check-all me-1"></i>Прочитать все
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if notifications %}
+        <div class="list-group list-group-flush">
+            {% for n in notifications %}
+            <a href="{{ n.link or '#' }}" class="list-group-item list-group-item-action {{ 'bg-light' if not n.is_read else '' }}">
+                <div class="d-flex gap-3">
+                    <div class="text-{{ n.notification_type.get_color() }} fs-4">
+                        <i class="bi {{ n.notification_type.get_icon() }}"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1 {{ 'fw-bold' if not n.is_read else '' }}">{{ n.title }}</h6>
+                            <small class="text-muted">{{ n._time_ago() }}</small>
+                        </div>
+                        <p class="mb-1 text-muted">{{ n.message }}</p>
+                        {% if n.vehicle %}
+                        <small class="text-muted">
+                            <i class="bi bi-car-front me-1"></i>{{ n.vehicle.display_name }}
+                        </small>
+                        {% endif %}
+                    </div>
+                    {% if not n.is_read %}
+                    <div>
+                        <span class="badge bg-primary rounded-pill">Новое</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-bell-slash fs-1"></i>
+            <p class="mt-2 mb-0">Уведомлений нет</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

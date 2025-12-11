@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёты{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Отчёты и аналитика</h1>
+    <p class="text-muted mb-0">Сводная информация и экспорт данных</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="text-primary fs-1 mb-3"><i class="bi bi-truck"></i></div>
+                <h5>Отчёт по автопарку</h5>
+                <p class="text-muted">Статистика по всем ТС, затраты на топливо и ТО</p>
+                <a href="{{ url_for('reports.fleet') }}" class="btn btn-primary">Открыть</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="text-success fs-1 mb-3"><i class="bi bi-tools"></i></div>
+                <h5>Отчёт по ТО</h5>
+                <p class="text-muted">Статистика технического обслуживания за период</p>
+                <a href="{{ url_for('reports.maintenance') }}" class="btn btn-success">Открыть</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="text-info fs-1 mb-3"><i class="bi bi-graph-up"></i></div>
+                <h5>Прогноз ТО</h5>
+                <p class="text-muted">Прогнозирование дат следующего обслуживания</p>
+                <a href="{{ url_for('reports.predictions') }}" class="btn btn-info">Открыть</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="text-warning fs-1 mb-3"><i class="bi bi-file-earmark-excel"></i></div>
+                <h5>Экспорт ТС</h5>
+                <p class="text-muted">Выгрузка списка транспортных средств в Excel</p>
+                <a href="{{ url_for('reports.export_vehicles') }}" class="btn btn-warning">Скачать</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="text-secondary fs-1 mb-3"><i class="bi bi-file-earmark-spreadsheet"></i></div>
+                <h5>Экспорт ТО</h5>
+                <p class="text-muted">Выгрузка истории обслуживания в Excel</p>
+                <a href="{{ url_for('reports.export_maintenance') }}" class="btn btn-secondary">Скачать</a>
+            </div>
+        </div>
+    </div>
+    
+    {% if current_user.is_admin() %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="text-danger fs-1 mb-3"><i class="bi bi-journal-text"></i></div>
+                <h5>Журнал аудита</h5>
+                <p class="text-muted">История действий пользователей в системе</p>
+                <a href="{{ url_for('reports.audit') }}" class="btn btn-danger">Открыть</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

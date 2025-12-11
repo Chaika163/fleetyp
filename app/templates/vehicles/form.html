@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('vehicles.index') }}">Транспорт</a></li>
+            {% if vehicle %}
+            <li class="breadcrumb-item"><a href="{{ url_for('vehicles.view', id=vehicle.id) }}">{{ vehicle.registration_number }}</a></li>
+            {% endif %}
+            <li class="breadcrumb-item active">{{ title }}</li>
+        </ol>
+    </nav>
+    <h1 class="page-title">{{ title }}</h1>
+</div>
+
+<form method="POST" novalidate>
+    {{ form.hidden_tag() }}
+    
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Основная информация -->
+            <div class="card">
+                <div class="card-header">Основная информация</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Госномер <span class="text-danger">*</span></label>
+                            {{ form.registration_number(class="form-control", style="text-transform: uppercase", placeholder="А123АА 77") }}
+                            <small class="text-muted">Формат: А123АА 77</small>
+                            {% if form.registration_number.errors %}
+                            <div class="text-danger small">{{ form.registration_number.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">VIN <span class="text-danger">*</span></label>
+                            {{ form.vin(class="form-control", style="text-transform: uppercase") }}
+                            {% if form.vin.errors %}
+                            <div class="text-danger small">{{ form.vin.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Марка <span class="text-danger">*</span></label>
+                            {{ form.brand(class="form-control") }}
+                            {% if form.brand.errors %}
+                            <div class="text-danger small">{{ form.brand.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Модель <span class="text-danger">*</span></label>
+                            {{ form.model(class="form-control") }}
+                            {% if form.model.errors %}
+                            <div class="text-danger small">{{ form.model.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Год <span class="text-danger">*</span></label>
+                            {{ form.year(class="form-control") }}
+                            {% if form.year.errors %}
+                            <div class="text-danger small">{{ form.year.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Цвет</label>
+                            {{ form.color(class="form-control") }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Тип ТС <span class="text-danger">*</span></label>
+                            {{ form.vehicle_type(class="form-select") }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Тип топлива <span class="text-danger">*</span></label>
+                            {{ form.fuel_type(class="form-select") }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Статус <span class="text-danger">*</span></label>
+                            {{ form.status(class="form-select") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Технические характеристики -->
+            <div class="card mt-4">
+                <div class="card-header">Технические характеристики</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Объём двигателя (л)</label>
+                            {{ form.engine_volume(class="form-control", step="0.1") }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Мощность (л.с.)</label>
+                            {{ form.engine_power(class="form-control") }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Расход (л/100км)</label>
+                            {{ form.fuel_consumption(class="form-control", step="0.1") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Пробег и ТО -->
+            <div class="card mt-4">
+                <div class="card-header">Пробег и ТО</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Текущий пробег (км) <span class="text-danger">*</span></label>
+                            {{ form.current_mileage(class="form-control") }}
+                            {% if form.current_mileage.errors %}
+                            <div class="text-danger small">{{ form.current_mileage.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Начальный пробег (км)</label>
+                            {{ form.initial_mileage(class="form-control") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Дата последнего ТО</label>
+                            {{ form.last_maintenance_date(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Пробег при последнем ТО</label>
+                            {{ form.last_maintenance_mileage(class="form-control") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Интервал ТО (км) <span class="text-danger">*</span></label>
+                            {{ form.maintenance_interval_km(class="form-control") }}
+                            {% if form.maintenance_interval_km.errors %}
+                            <div class="text-danger small">{{ form.maintenance_interval_km.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Интервал ТО (мес) <span class="text-danger">*</span></label>
+                            {{ form.maintenance_interval_months(class="form-control") }}
+                            {% if form.maintenance_interval_months.errors %}
+                            <div class="text-danger small">{{ form.maintenance_interval_months.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Примечания -->
+            <div class="card mt-4">
+                <div class="card-header">Примечания</div>
+                <div class="card-body">
+                    {{ form.notes(class="form-control", rows="3") }}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Документы -->
+            <div class="card">
+                <div class="card-header">Документы</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Номер страховки</label>
+                        {{ form.insurance_number(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Страховка до</label>
+                        {{ form.insurance_expires(class="form-control", type="date") }}
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Техосмотр до</label>
+                        {{ form.tech_inspection_expires(class="form-control", type="date") }}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Приобретение -->
+            <div class="card mt-3">
+                <div class="card-header">Приобретение</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Дата приобретения</label>
+                        {{ form.purchase_date(class="form-control", type="date") }}
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Стоимость (₽)</label>
+                        {{ form.purchase_price(class="form-control") }}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Ответственный и подразделение -->
+            <div class="card mt-3">
+                <div class="card-header">Ответственный</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Подразделение</label>
+                        {{ form.department_id(class="form-select") }}
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Ответственное лицо</label>
+                        {{ form.responsible_user_id(class="form-select") }}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Кнопки -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Сохранить
+                        </button>
+                        <a href="{{ url_for('vehicles.view', id=vehicle.id) if vehicle else url_for('vehicles.index') }}" class="btn btn-outline-secondary">
+                            Отмена
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

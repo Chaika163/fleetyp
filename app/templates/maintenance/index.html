@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Техническое обслуживание{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h1 class="page-title">Техническое обслуживание</h1>
+        <p class="text-muted mb-0">Управление записями ТО</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('maintenance.calendar') }}" class="btn btn-outline-primary">
+            <i class="bi bi-calendar3 me-1"></i>Календарь
+        </a>
+        {% if current_user.can_edit() %}
+        <a href="{{ url_for('maintenance.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Создать запись
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-clock"></i></div>
+                <div>
+                    <div class="stat-value">{{ stats.planned }}</div>
+                    <div class="stat-label">Запланировано</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-gear"></i></div>
+                <div>
+                    <div class="stat-value">{{ stats.in_progress }}</div>
+                    <div class="stat-label">В работе</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
+                <div>
+                    <div class="stat-value">{{ stats.completed }}</div>
+                    <div class="stat-label">Завершено</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-exclamation-triangle"></i></div>
+                <div>
+                    <div class="stat-value">{{ stats.overdue }}</div>
+                    <div class="stat-label">Просрочено</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small">Транспорт</label>
+                {{ form.vehicle_id(class="form-select") }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Тип</label>
+                {{ form.maintenance_type(class="form-select") }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Статус</label>
+                {{ form.status(class="form-select") }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">С</label>
+                {{ form.date_from(class="form-control", type="date") }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">По</label>
+                {{ form.date_to(class="form-control", type="date") }}
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Таблица -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive" style="overflow: visible;">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Транспорт</th>
+                        <th>Тип</th>
+                        <th>Описание</th>
+                        <th>Статус</th>
+                        <th>Стоимость</th>
+                        <th width="80"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in records %}
+                    <tr class="{{ 'table-danger' if m.is_overdue else '' }}">
+                        <td>
+                            <a href="{{ url_for('maintenance.view', id=m.id) }}" class="text-decoration-none">
+                                {{ m.scheduled_date.strftime('%d.%m.%Y') }}
+                            </a>
+                            {% if m.is_urgent %}<i class="bi bi-lightning-fill text-warning" title="Срочное"></i>{% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('vehicles.view', id=m.vehicle.id) }}" class="text-decoration-none">
+                                {{ m.vehicle.registration_number }}
+                            </a>
+                            <small class="d-block text-muted">{{ m.vehicle.brand }} {{ m.vehicle.model }}</small>
+                        </td>
+                        <td><i class="bi {{ m.maintenance_type.get_icon() }} me-1"></i>{{ m.maintenance_type.get_display_name() }}</td>
+                        <td>{{ m.description[:50] }}{% if m.description|length > 50 %}...{% endif %}</td>
+                        <td><span class="badge {{ m.status.get_badge_class() }}">{{ m.status.get_display_name() }}</span></td>
+                        <td>{{ "{:,.0f}".format(m.total_cost or 0) }} ₽</td>
+                        <td>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-link" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" href="{{ url_for('maintenance.view', id=m.id) }}"><i class="bi bi-eye me-2"></i>Просмотр</a></li>
+                                    {% if current_user.can_edit() and m.status.value == 'planned' %}
+                                    <li><a class="dropdown-item" href="{{ url_for('maintenance.edit', id=m.id) }}"><i class="bi bi-pencil me-2"></i>Редактировать</a></li>
+                                    <li>
+                                        <form action="{{ url_for('maintenance.start', id=m.id) }}" method="POST" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="dropdown-item"><i class="bi bi-play me-2"></i>Начать</button>
+                                        </form>
+                                    </li>
+                                    {% endif %}
+                                    {% if current_user.can_edit() and m.status.value in ['planned', 'in_progress'] %}
+                                    <li><a class="dropdown-item" href="{{ url_for('maintenance.complete', id=m.id) }}"><i class="bi bi-check-circle me-2"></i>Завершить</a></li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center py-4 text-muted">Записи не найдены</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

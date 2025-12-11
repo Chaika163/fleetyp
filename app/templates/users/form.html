@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('users.index') }}">Пользователи</a></li>
+            <li class="breadcrumb-item active">{{ title }}</li>
+        </ol>
+    </nav>
+    <h1 class="page-title">{{ title }}</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <form method="POST" novalidate>
+            {{ form.hidden_tag() }}
+            
+            <div class="card">
+                <div class="card-header">Учётные данные</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Логин <span class="text-danger">*</span></label>
+                            {{ form.username(class="form-control") }}
+                            {% if form.username.errors %}
+                            <div class="text-danger small">{{ form.username.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email <span class="text-danger">*</span></label>
+                            {{ form.email(class="form-control") }}
+                            {% if form.email.errors %}
+                            <div class="text-danger small">{{ form.email.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        {% if not user %}
+                        <div class="col-md-6">
+                            <label class="form-label">Пароль <span class="text-danger">*</span></label>
+                            {{ form.password(class="form-control") }}
+                            <small class="text-muted">Минимум 8 символов: заглавная, строчная, цифра, спецсимвол</small>
+                            {% if form.password.errors %}
+                            <div class="text-danger small">{{ form.password.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Подтвердите пароль <span class="text-danger">*</span></label>
+                            {{ form.password2(class="form-control") }}
+                            {% if form.password2.errors %}
+                            <div class="text-danger small">{{ form.password2.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">Личные данные</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Фамилия <span class="text-danger">*</span></label>
+                            {{ form.last_name(class="form-control") }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Имя <span class="text-danger">*</span></label>
+                            {{ form.first_name(class="form-control") }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Отчество</label>
+                            {{ form.patronymic(class="form-control") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Телефон</label>
+                            {{ form.phone(class="form-control") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">Права и настройки</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Роль <span class="text-danger">*</span></label>
+                            {{ form.role(class="form-select") }}
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                {{ form.is_active(class="form-check-input") }}
+                                <label class="form-check-label">Активен</label>
+                            </div>
+                            <div class="form-check mt-2">
+                                {{ form.email_notifications(class="form-check-input") }}
+                                <label class="form-check-label">Email-уведомления</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Сохранить
+                </button>
+                <a href="{{ url_for('users.index') }}" class="btn btn-outline-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

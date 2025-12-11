@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Транспортные средства{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h1 class="page-title">Транспортные средства</h1>
+        <p class="text-muted mb-0">Управление автопарком предприятия</p>
+    </div>
+    {% if current_user.can_edit() %}
+    <a href="{{ url_for('vehicles.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Добавить ТС
+    </a>
+    {% endif %}
+</div>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small">Поиск</label>
+                {{ form.search(class="form-control", placeholder="Госномер, марка, VIN...") }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Тип</label>
+                {{ form.vehicle_type(class="form-select") }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Топливо</label>
+                {{ form.fuel_type(class="form-select") }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Статус</label>
+                {{ form.status(class="form-select") }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">ТО</label>
+                {{ form.needs_maintenance(class="form-select") }}
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Таблица ТС -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive" style="overflow: visible;">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Госномер</th>
+                        <th>Марка / Модель</th>
+                        <th>Тип</th>
+                        <th>Пробег</th>
+                        <th>До ТО</th>
+                        <th>Статус</th>
+                        <th>Подразделение</th>
+                        <th width="100"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for vehicle in vehicles %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('vehicles.view', id=vehicle.id) }}" class="fw-medium text-decoration-none">
+                                {{ vehicle.registration_number }}
+                            </a>
+                        </td>
+                        <td>
+                            <div>{{ vehicle.brand }} {{ vehicle.model }}</div>
+                            <small class="text-muted">{{ vehicle.year }} г.</small>
+                        </td>
+                        <td>{{ vehicle.vehicle_type.get_display_name() }}</td>
+                        <td>{{ "{:,}".format(vehicle.current_mileage) }} км</td>
+                        <td>
+                            {% if vehicle.needs_maintenance %}
+                            <span class="badge bg-danger">Требуется ТО</span>
+                            {% elif vehicle.maintenance_warning %}
+                            <span class="badge bg-warning text-dark">{{ vehicle.km_until_next_maintenance }} км</span>
+                            {% else %}
+                            <span class="text-success">{{ vehicle.km_until_next_maintenance }} км</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {{ vehicle.status.get_badge_class() }}">
+                                {{ vehicle.status.get_display_name() }}
+                            </span>
+                        </td>
+                        <td>{{ vehicle.department_rel.name if vehicle.department_rel else '—' }}</td>
+                        <td>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-link" data-bs-toggle="dropdown">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" href="{{ url_for('vehicles.view', id=vehicle.id) }}">
+                                        <i class="bi bi-eye me-2"></i>Просмотр
+                                    </a></li>
+                                    {% if current_user.can_edit() %}
+                                    <li><a class="dropdown-item" href="{{ url_for('vehicles.edit', id=vehicle.id) }}">
+                                        <i class="bi bi-pencil me-2"></i>Редактировать
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('maintenance.create') }}?vehicle_id={{ vehicle.id }}">
+                                        <i class="bi bi-tools me-2"></i>Создать ТО
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('mileage.create') }}?vehicle_id={{ vehicle.id }}">
+                                        <i class="bi bi-speedometer me-2"></i>Записать пробег
+                                    </a></li>
+                                    {% endif %}
+                                    <li><a class="dropdown-item" href="{{ url_for('reports.vehicle', id=vehicle.id) }}">
+                                        <i class="bi bi-bar-chart me-2"></i>Отчёт
+                                    </a></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            <i class="bi bi-car-front fs-1 d-block mb-2"></i>
+                            Транспортные средства не найдены
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer bg-transparent">
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted">Найдено: {{ vehicles | length }}</span>
+            <a href="{{ url_for('reports.export_vehicles') }}" class="btn btn-sm btn-outline-success">
+                <i class="bi bi-file-earmark-excel me-1"></i>Экспорт
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

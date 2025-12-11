@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Пользователи{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title">Пользователи</h1>
+        <p class="text-muted mb-0">Управление учётными записями</p>
+    </div>
+    <a href="{{ url_for('users.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Создать пользователя
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive" style="overflow: visible;">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Пользователь</th>
+                        <th>Email</th>
+                        <th>Роль</th>
+                        <th>Статус</th>
+                        <th>Последний вход</th>
+                        <th width="80"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('users.view', id=user.id) }}" class="text-decoration-none">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="user-avatar" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                        {{ user.first_name[0] }}{{ user.last_name[0] }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-medium">{{ user.full_name }}</div>
+                                        <small class="text-muted">@{{ user.username }}</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            <span class="badge {{ 'bg-danger' if user.role.value == 'admin' else 'bg-primary' if user.role.value == 'manager' else 'bg-secondary' }}">
+                                {{ user.role.get_display_name() }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {{ 'bg-success' if user.is_active else 'bg-secondary' }}">
+                                {{ 'Активен' if user.is_active else 'Неактивен' }}
+                            </span>
+                        </td>
+                        <td>{{ user.last_login.strftime('%d.%m.%Y %H:%M') if user.last_login else '—' }}</td>
+                        <td>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-link" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" href="{{ url_for('users.view', id=user.id) }}"><i class="bi bi-eye me-2"></i>Просмотр</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('users.edit', id=user.id) }}"><i class="bi bi-pencil me-2"></i>Редактировать</a></li>
+                                    {% if user.id != current_user.id %}
+                                    <li>
+                                        <form action="{{ url_for('users.toggle_active', id=user.id) }}" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi {{ 'bi-x-circle' if user.is_active else 'bi-check-circle' }} me-2"></i>
+                                                {{ 'Деактивировать' if user.is_active else 'Активировать' }}
+                                            </button>
+                                        </form>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

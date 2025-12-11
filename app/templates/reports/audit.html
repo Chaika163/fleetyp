@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Журнал аудита{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Журнал аудита</h1>
+    <p class="text-muted mb-0">История действий пользователей в системе</p>
+</div>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small">Пользователь</label>
+                <select name="user_id" class="form-select">
+                    <option value="">Все пользователи</option>
+                    {% for user in users %}
+                    <option value="{{ user.id }}" {{ 'selected' if selected_user_id == user.id else '' }}>
+                        {{ user.full_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Объект</label>
+                <select name="entity_type" class="form-select">
+                    <option value="">Все</option>
+                    <option value="vehicle" {{ 'selected' if selected_entity_type == 'vehicle' else '' }}>Транспорт</option>
+                    <option value="maintenance" {{ 'selected' if selected_entity_type == 'maintenance' else '' }}>ТО</option>
+                    <option value="user" {{ 'selected' if selected_entity_type == 'user' else '' }}>Пользователи</option>
+                    <option value="mileage" {{ 'selected' if selected_entity_type == 'mileage' else '' }}>Пробег</option>
+                    <option value="session" {{ 'selected' if selected_entity_type == 'session' else '' }}>Сессии</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Действие</label>
+                <select name="action" class="form-select">
+                    <option value="">Все</option>
+                    <option value="create" {{ 'selected' if selected_action == 'create' else '' }}>Создание</option>
+                    <option value="update" {{ 'selected' if selected_action == 'update' else '' }}>Изменение</option>
+                    <option value="delete" {{ 'selected' if selected_action == 'delete' else '' }}>Удаление</option>
+                    <option value="login" {{ 'selected' if selected_action == 'login' else '' }}>Вход</option>
+                    <option value="logout" {{ 'selected' if selected_action == 'logout' else '' }}>Выход</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">Фильтр</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Таблица -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Дата/Время</th>
+                        <th>Пользователь</th>
+                        <th>Действие</th>
+                        <th>Объект</th>
+                        <th>Описание</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="text-nowrap">{{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+                        <td>{{ log.user.short_name if log.user else 'Система' }}</td>
+                        <td>
+                            <span class="badge bg-{{ log.action.get_color() }}">
+                                <i class="bi {{ log.action.get_icon() }} me-1"></i>
+                                {{ log.action.get_display_name() }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="text-muted">{{ log.entity_type }}</span>
+                            {% if log.entity_name %}
+                            <small class="d-block">{{ log.entity_name }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ log.description or '—' }}</td>
+                        <td><small class="text-muted">{{ log.ip_address or '—' }}</small></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center py-4 text-muted">Записи не найдены</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    {% if pagination.pages > 1 %}
+    <div class="card-footer">
+        <nav>
+            <ul class="pagination pagination-sm mb-0 justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ pagination.prev_num }}&user_id={{ selected_user_id or '' }}&entity_type={{ selected_entity_type or '' }}&action={{ selected_action or '' }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for p in pagination.iter_pages() %}
+                {% if p %}
+                <li class="page-item {{ 'active' if p == pagination.page else '' }}">
+                    <a class="page-link" href="?page={{ p }}&user_id={{ selected_user_id or '' }}&entity_type={{ selected_entity_type or '' }}&action={{ selected_action or '' }}">{{ p }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ pagination.next_num }}&user_id={{ selected_user_id or '' }}&entity_type={{ selected_entity_type or '' }}&action={{ selected_action or '' }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

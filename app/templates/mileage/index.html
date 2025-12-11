@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Учёт пробега{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h1 class="page-title">Учёт пробега</h1>
+        <p class="text-muted mb-0">История записей пробега транспортных средств</p>
+    </div>
+    {% if current_user.can_edit() %}
+    <a href="{{ url_for('mileage.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Добавить запись
+    </a>
+    {% endif %}
+</div>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small">Транспорт</label>
+                {{ form.vehicle_id(class="form-select") }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">С</label>
+                {{ form.date_from(class="form-control", type="date") }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">По</label>
+                {{ form.date_to(class="form-control", type="date") }}
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Водитель</label>
+                {{ form.driver_name(class="form-control") }}
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Таблица -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive" style="overflow: visible;">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Транспорт</th>
+                        <th>Одометр</th>
+                        <th>За день</th>
+                        <th>Топливо</th>
+                        <th>Водитель</th>
+                        <th>Маршрут</th>
+                        <th width="80"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td>{{ r.record_date.strftime('%d.%m.%Y') }}</td>
+                        <td>
+                            <a href="{{ url_for('vehicles.view', id=r.vehicle.id) }}" class="text-decoration-none">
+                                {{ r.vehicle.registration_number }}
+                            </a>
+                            <small class="d-block text-muted">{{ r.vehicle.brand }} {{ r.vehicle.model }}</small>
+                        </td>
+                        <td class="fw-medium">{{ "{:,}".format(r.mileage) }} км</td>
+                        <td>
+                            {% if r.daily_mileage %}
+                            <span class="text-success">+{{ r.daily_mileage }} км</span>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if r.fuel_consumed %}
+                            {{ r.fuel_consumed }} л
+                            {% if r.fuel_cost %}
+                            <small class="text-muted">({{ "{:,.0f}".format(r.fuel_cost) }} ₽)</small>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.driver_name or '—' }}</td>
+                        <td>{{ r.route_description[:30] if r.route_description else '—' }}{% if r.route_description and r.route_description|length > 30 %}...{% endif %}</td>
+                        <td>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-link" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    {% if current_user.can_edit() %}
+                                    <li><a class="dropdown-item" href="{{ url_for('mileage.edit', id=r.id) }}"><i class="bi bi-pencil me-2"></i>Редактировать</a></li>
+                                    {% endif %}
+                                    {% if current_user.can_delete() %}
+                                    <li>
+                                        <form action="{{ url_for('mileage.delete', id=r.id) }}" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Удалить запись?')">
+                                                <i class="bi bi-trash me-2"></i>Удалить
+                                            </button>
+                                        </form>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center py-4 text-muted">Записи не найдены</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer bg-transparent">
+        <span class="text-muted">Записей: {{ records | length }}</span>
+    </div>
+</div>
+{% endblock %}

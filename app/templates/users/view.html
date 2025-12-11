@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('users.index') }}">Пользователи</a></li>
+            <li class="breadcrumb-item active">{{ user.username }}</li>
+        </ol>
+    </nav>
+    <h1 class="page-title">{{ user.full_name }}</h1>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="user-avatar mx-auto mb-3" style="width: 80px; height: 80px; font-size: 2rem;">
+                    {{ user.first_name[0] }}{{ user.last_name[0] }}
+                </div>
+                <h5 class="mb-1">{{ user.full_name }}</h5>
+                <p class="text-muted mb-2">@{{ user.username }}</p>
+                <span class="badge {{ 'bg-danger' if user.role.value == 'admin' else 'bg-primary' if user.role.value == 'manager' else 'bg-secondary' }}">
+                    {{ user.role.get_display_name() }}
+                </span>
+                <span class="badge {{ 'bg-success' if user.is_active else 'bg-secondary' }} ms-1">
+                    {{ 'Активен' if user.is_active else 'Неактивен' }}
+                </span>
+            </div>
+            <div class="card-footer bg-transparent">
+                <div class="small">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Email:</span>
+                        <span>{{ user.email }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Телефон:</span>
+                        <span>{{ user.phone or '—' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Создан:</span>
+                        <span>{{ user.created_at.strftime('%d.%m.%Y') }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Последний вход:</span>
+                        <span>{{ user.last_login.strftime('%d.%m.%Y %H:%M') if user.last_login else '—' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('users.edit', id=user.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil me-1"></i>Редактировать
+                    </a>
+                    {% if user.id != current_user.id %}
+                    <form action="{{ url_for('users.toggle_active', id=user.id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn {{ 'btn-outline-danger' if user.is_active else 'btn-outline-success' }} w-100">
+                            <i class="bi {{ 'bi-x-circle' if user.is_active else 'bi-check-circle' }} me-1"></i>
+                            {{ 'Деактивировать' if user.is_active else 'Активировать' }}
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">Последние действия</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Действие</th>
+                                <th>Объект</th>
+                                <th>Описание</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for action in recent_actions %}
+                            <tr>
+                                <td class="text-nowrap">{{ action.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                <td>
+                                    <span class="badge bg-{{ action.action.get_color() }}">
+                                        <i class="bi {{ action.action.get_icon() }} me-1"></i>
+                                        {{ action.action.get_display_name() }}
+                                    </span>
+                                </td>
+                                <td>{{ action.entity_name or action.entity_type }}</td>
+                                <td>{{ action.description or '—' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center py-3 text-muted">Нет записей</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

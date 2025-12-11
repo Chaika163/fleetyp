@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .fuel-price-info {
+        background: #f0f9ff;
+        border: 1px solid #bae6fd;
+        border-radius: 0.5rem;
+        padding: 0.75rem;
+        margin-top: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('mileage.index') }}">Пробег</a></li>
+            <li class="breadcrumb-item active">{{ title }}</li>
+        </ol>
+    </nav>
+    <h1 class="page-title">{{ title }}</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <form method="POST" novalidate>
+            {{ form.hidden_tag() }}
+            
+            <div class="card">
+                <div class="card-header">Запись пробега</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Транспортное средство <span class="text-danger">*</span></label>
+                        {{ form.vehicle_id(class="form-select") }}
+                        {% if form.vehicle_id.errors %}
+                        <div class="text-danger small">{{ form.vehicle_id.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Дата <span class="text-danger">*</span></label>
+                            {{ form.record_date(class="form-control", type="date") }}
+                            {% if form.record_date.errors %}
+                            <div class="text-danger small">{{ form.record_date.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Показание одометра (км) <span class="text-danger">*</span></label>
+                            {{ form.mileage(class="form-control") }}
+                            {% if form.mileage.errors %}
+                            <div class="text-danger small">{{ form.mileage.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">Заправка</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Заправлено топлива (л)</label>
+                            {{ form.fuel_consumed(class="form-control", step="0.1", id="fuel_consumed", onchange="calculateFuelCost()") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Стоимость топлива (₽)</label>
+                            {{ form.fuel_cost(class="form-control", step="0.01", id="fuel_cost", readonly=True) }}
+                        </div>
+                    </div>
+                    <div class="fuel-price-info mt-3">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Цены: АИ-92 — 62,10 ₽ | АИ-95 — 67,80 ₽ | Дизель — 72,36 ₽
+                        </small>
+                        <div id="fuel-type-info" class="fw-medium text-primary mt-1"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">Дополнительно</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Водитель</label>
+                        {{ form.driver_name(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Маршрут</label>
+                        {{ form.route_description(class="form-control") }}
+                    </div>
+                    <div>
+                        <label class="form-label">Примечания</label>
+                        {{ form.notes(class="form-control", rows="2") }}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Сохранить
+                </button>
+                <a href="{{ url_for('mileage.index') }}" class="btn btn-outline-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const FUEL_PRICES = {
+        'petrol_92': 62.10,
+        'petrol_95': 67.80,
+        'petrol_98': 75.50,
+        'diesel': 72.36,
+        'gas': 32.00,
+        'electric': 0.0,
+        'hybrid': 67.80
+    };
+    
+    const VEHICLE_FUEL_TYPES = {
+        {% for v in vehicles %}
+        '{{ v.id }}': {'type': '{{ v.fuel_type.value }}', 'name': '{{ v.fuel_type.get_display_name() }}'},
+        {% endfor %}
+    };
+    
+    function calculateFuelCost() {
+        const vehicleSelect = document.getElementById('vehicle_id');
+        const fuelInput = document.getElementById('fuel_consumed');
+        const costInput = document.getElementById('fuel_cost');
+        const fuelInfo = document.getElementById('fuel-type-info');
+        
+        if (!vehicleSelect || !vehicleSelect.value) return;
+        
+        const vehicleData = VEHICLE_FUEL_TYPES[vehicleSelect.value];
+        if (!vehicleData) return;
+        
+        const fuelType = vehicleData.type;
+        const fuelName = vehicleData.name;
+        const price = FUEL_PRICES[fuelType] || 65.00;
+        const liters = parseFloat(fuelInput.value) || 0;
+        
+        const cost = (liters * price).toFixed(2);
+        costInput.value = cost;
+        
+        if (liters > 0) {
+            fuelInfo.textContent = `${fuelName}: ${liters} л × ${price.toFixed(2)} ₽ = ${cost} ₽`;
+        } else {
+            fuelInfo.textContent = `Тип топлива: ${fuelName} (${price.toFixed(2)} ₽/л)`;
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        const vehicleSelect = document.getElementById('vehicle_id');
+        if (vehicleSelect) {
+            vehicleSelect.addEventListener('change', calculateFuelCost);
+            calculateFuelCost();
+        }
+    });
+</script>
+{% endblock %}

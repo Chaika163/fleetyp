@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёт по ТО{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title">Отчёт по техническому обслуживанию</h1>
+    </div>
+    <a href="{{ url_for('reports.export_maintenance') }}?start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-success">
+        <i class="bi bi-file-earmark-excel me-1"></i>Экспорт
+    </a>
+</div>
+
+<!-- Период -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">С</label>
+                <input type="date" name="start_date" class="form-control" value="{{ start_date.isoformat() }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">По</label>
+                <input type="date" name="end_date" class="form-control" value="{{ end_date.isoformat() }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary">Обновить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-label">Всего записей</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-value text-success">{{ stats.completed }}</div>
+            <div class="stat-label">Завершено</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-value text-warning">{{ stats.planned + stats.in_progress }}</div>
+            <div class="stat-label">В работе / Запланировано</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-value text-primary">{{ "{:,.0f}".format(stats.total_cost) }} ₽</div>
+            <div class="stat-label">Общая стоимость</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Затраты</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Запчасти:</span>
+                    <span class="fw-bold">{{ "{:,.0f}".format(stats.parts_cost) }} ₽</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Работы:</span>
+                    <span class="fw-bold">{{ "{:,.0f}".format(stats.labor_cost) }} ₽</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <span class="fw-bold">Итого:</span>
+                    <span class="fw-bold text-primary fs-5">{{ "{:,.0f}".format(stats.total_cost) }} ₽</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">По типам обслуживания</div>
+            <div class="card-body">
+                {% for type_name, data in stats.by_type.items() %}
+                <div class="d-flex justify-content-between mb-2">
+                    <span>{{ type_name }}</span>
+                    <div>
+                        <span class="badge bg-primary me-2">{{ data.count }}</span>
+                        <span class="text-muted">{{ "{:,.0f}".format(data.cost) }} ₽</span>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Нет данных</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

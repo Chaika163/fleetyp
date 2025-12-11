@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('maintenance.index') }}">Техобслуживание</a></li>
+            <li class="breadcrumb-item active">{{ title }}</li>
+        </ol>
+    </nav>
+    <h1 class="page-title">{{ title }}</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <form method="POST" novalidate>
+            {{ form.hidden_tag() }}
+            
+            <div class="card">
+                <div class="card-header">Основная информация</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Транспортное средство <span class="text-danger">*</span></label>
+                            {{ form.vehicle_id(class="form-select") }}
+                            {% if form.vehicle_id.errors %}
+                            <div class="text-danger small">{{ form.vehicle_id.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Тип обслуживания <span class="text-danger">*</span></label>
+                            {{ form.maintenance_type(class="form-select") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Запланированная дата <span class="text-danger">*</span></label>
+                            {{ form.scheduled_date(class="form-control", type="date") }}
+                            {% if form.scheduled_date.errors %}
+                            <div class="text-danger small">{{ form.scheduled_date.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="form-check mt-2">
+                                {{ form.is_urgent(class="form-check-input") }}
+                                <label class="form-check-label">Срочное обслуживание</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Описание работ <span class="text-danger">*</span></label>
+                            {{ form.description(class="form-control", rows="4") }}
+                            {% if form.description.errors %}
+                            <div class="text-danger small">{{ form.description.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">Сервис и стоимость</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Сервисный центр</label>
+                            {{ form.service_center(class="form-control") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Механик</label>
+                            {{ form.mechanic_name(class="form-control") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Стоимость запчастей (₽)</label>
+                            {{ form.parts_cost(class="form-control", step="0.01") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Стоимость работ (₽)</label>
+                            {{ form.labor_cost(class="form-control", step="0.01") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">Примечания</div>
+                <div class="card-body">
+                    {{ form.notes(class="form-control", rows="3") }}
+                </div>
+            </div>
+            
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Сохранить
+                </button>
+                <a href="{{ url_for('maintenance.index') }}" class="btn btn-outline-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

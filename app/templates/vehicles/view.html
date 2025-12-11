@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}{{ vehicle.display_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="{{ url_for('vehicles.index') }}">Транспорт</a></li>
+                <li class="breadcrumb-item active">{{ vehicle.registration_number }}</li>
+            </ol>
+        </nav>
+        <h1 class="page-title">{{ vehicle.brand }} {{ vehicle.model }}</h1>
+        <span class="badge {{ vehicle.status.get_badge_class() }} me-2">{{ vehicle.status.get_display_name() }}</span>
+        {% if vehicle.needs_maintenance %}
+        <span class="badge bg-danger">Требуется ТО</span>
+        {% elif vehicle.maintenance_warning %}
+        <span class="badge bg-warning text-dark">Скоро ТО</span>
+        {% endif %}
+    </div>
+    <div class="d-flex gap-2">
+        {% if current_user.can_edit() %}
+        <a href="{{ url_for('vehicles.edit', id=vehicle.id) }}" class="btn btn-outline-primary">
+            <i class="bi bi-pencil me-1"></i>Редактировать
+        </a>
+        <a href="{{ url_for('maintenance.create') }}?vehicle_id={{ vehicle.id }}" class="btn btn-primary">
+            <i class="bi bi-tools me-1"></i>Создать ТО
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Основная информация -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">Основная информация</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">Госномер</label>
+                        <div class="fw-bold fs-5">{{ vehicle.registration_number }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">VIN</label>
+                        <div class="font-monospace">{{ vehicle.vin }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">Год выпуска</label>
+                        <div>{{ vehicle.year }} ({{ vehicle.age }} лет)</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">Тип</label>
+                        <div>{{ vehicle.vehicle_type.get_display_name() }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">Топливо</label>
+                        <div>{{ vehicle.fuel_type.get_display_name() }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">Цвет</label>
+                        <div>{{ vehicle.color or '—' }}</div>
+                    </div>
+                    {% if vehicle.engine_volume or vehicle.engine_power %}
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">Двигатель</label>
+                        <div>
+                            {% if vehicle.engine_volume %}{{ vehicle.engine_volume }} л{% endif %}
+                            {% if vehicle.engine_power %} / {{ vehicle.engine_power }} л.с.{% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if vehicle.fuel_consumption %}
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">Расход топлива</label>
+                        <div>{{ vehicle.fuel_consumption }} л/100км</div>
+                    </div>
+                    {% endif %}
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">Подразделение</label>
+                        <div>{{ vehicle.department_rel.name if vehicle.department_rel else '—' }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small">Ответственный</label>
+                        <div>{{ vehicle.responsible_user.full_name if vehicle.responsible_user else '—' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- История ТО -->
+        <div class="card mt-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>История ТО</span>
+                <a href="{{ url_for('maintenance.index') }}?vehicle_id={{ vehicle.id }}" class="btn btn-sm btn-outline-primary">Все</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Тип</th>
+                                <th>Статус</th>
+                                <th>Стоимость</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in maintenance_history %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('maintenance.view', id=m.id) }}" class="text-decoration-none">
+                                        {{ m.scheduled_date.strftime('%d.%m.%Y') }}
+                                    </a>
+                                </td>
+                                <td>{{ m.maintenance_type.get_display_name() }}</td>
+                                <td><span class="badge {{ m.status.get_badge_class() }}">{{ m.status.get_display_name() }}</span></td>
+                                <td>{{ "{:,.0f}".format(m.total_cost or 0) }} ₽</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-3">Нет записей</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Боковая панель -->
+    <div class="col-lg-4">
+        <!-- Пробег и ТО -->
+        <div class="card">
+            <div class="card-header">Пробег и ТО</div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label text-muted small">Текущий пробег</label>
+                    <div class="fs-4 fw-bold">{{ "{:,}".format(vehicle.current_mileage) }} км</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small">Пробег с последнего ТО</label>
+                    <div>{{ "{:,}".format(vehicle.km_since_last_maintenance) }} км</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small">До следующего ТО</label>
+                    <div class="{{ 'text-danger' if vehicle.needs_maintenance else 'text-warning' if vehicle.maintenance_warning else 'text-success' }}">
+                        {{ "{:,}".format(vehicle.km_until_next_maintenance) }} км
+                    </div>
+                    <div class="progress mt-1" style="height: 6px;">
+                        {% set progress = ((vehicle.maintenance_interval_km - vehicle.km_until_next_maintenance) / vehicle.maintenance_interval_km * 100) | int %}
+                        <div class="progress-bar {{ 'bg-danger' if progress >= 100 else 'bg-warning' if progress >= 80 else 'bg-success' }}" 
+                             style="width: {{ [progress, 100] | min }}%"></div>
+                    </div>
+                </div>
+                {% if predicted_date %}
+                <div class="mb-3">
+                    <label class="form-label text-muted small">Прогноз даты ТО</label>
+                    <div>{{ predicted_date.strftime('%d.%m.%Y') }}</div>
+                </div>
+                {% endif %}
+                <div>
+                    <label class="form-label text-muted small">Последнее ТО</label>
+                    <div>{{ vehicle.last_maintenance_date.strftime('%d.%m.%Y') if vehicle.last_maintenance_date else '—' }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Документы -->
+        <div class="card mt-3">
+            <div class="card-header">Документы</div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label text-muted small">Страховка</label>
+                    {% if vehicle.insurance_expires %}
+                    <div class="{{ 'text-danger' if vehicle.insurance_expired else '' }}">
+                        {{ vehicle.insurance_number or '№ не указан' }}
+                        <small class="d-block">до {{ vehicle.insurance_expires.strftime('%d.%m.%Y') }}</small>
+                    </div>
+                    {% else %}
+                    <div class="text-muted">Не указана</div>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="form-label text-muted small">Техосмотр</label>
+                    {% if vehicle.tech_inspection_expires %}
+                    <div class="{{ 'text-danger' if vehicle.tech_inspection_expired else '' }}">
+                        до {{ vehicle.tech_inspection_expires.strftime('%d.%m.%Y') }}
+                    </div>
+                    {% else %}
+                    <div class="text-muted">Не указан</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Действия -->
+        <div class="card mt-3">
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if current_user.can_edit() %}
+                    <a href="{{ url_for('mileage.create') }}?vehicle_id={{ vehicle.id }}" class="btn btn-outline-primary">
+                        <i class="bi bi-speedometer me-2"></i>Записать пробег
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('reports.vehicle', id=vehicle.id) }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-bar-chart me-2"></i>Отчёт по ТС
+                    </a>
+                    {% if current_user.can_delete() and vehicle.status.value != 'decommissioned' %}
+                    <form action="{{ url_for('vehicles.decommission', id=vehicle.id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger w-100" onclick="return confirm('Списать это ТС?')">
+                            <i class="bi bi-x-circle me-2"></i>Списать ТС
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

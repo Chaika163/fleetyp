@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Завершение ТО{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('maintenance.index') }}">Техобслуживание</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('maintenance.view', id=maintenance.id) }}">#{{ maintenance.id }}</a></li>
+            <li class="breadcrumb-item active">Завершение</li>
+        </ol>
+    </nav>
+    <h1 class="page-title">Завершение ТО</h1>
+    <p class="text-muted mb-0">{{ maintenance.vehicle.display_name }} — {{ maintenance.maintenance_type.get_display_name() }}</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <form method="POST" novalidate>
+            {{ form.hidden_tag() }}
+            
+            <div class="card">
+                <div class="card-header">Результаты обслуживания</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Дата завершения <span class="text-danger">*</span></label>
+                            {{ form.completion_date(class="form-control", type="date") }}
+                            {% if form.completion_date.errors %}
+                            <div class="text-danger small">{{ form.completion_date.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Пробег при обслуживании (км) <span class="text-danger">*</span></label>
+                            {{ form.mileage_at_service(class="form-control") }}
+                            {% if form.mileage_at_service.errors %}
+                            <div class="text-danger small">{{ form.mileage_at_service.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Выполненные работы <span class="text-danger">*</span></label>
+                            {{ form.work_performed(class="form-control", rows="4") }}
+                            {% if form.work_performed.errors %}
+                            <div class="text-danger small">{{ form.work_performed.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Использованные запчасти</label>
+                            {{ form.parts_used(class="form-control", rows="3") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">Стоимость</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Стоимость запчастей (₽) <span class="text-danger">*</span></label>
+                            {{ form.parts_cost(class="form-control", step="0.01") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Стоимость работ (₽) <span class="text-danger">*</span></label>
+                            {{ form.labor_cost(class="form-control", step="0.01") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">Гарантия и следующее ТО</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Гарантия (месяцев)</label>
+                            {{ form.warranty_months(class="form-control") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Гарантия (км)</label>
+                            {{ form.warranty_km(class="form-control") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Следующее ТО через (км)</label>
+                            {{ form.next_service_km(class="form-control") }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Следующее ТО не позднее</label>
+                            {{ form.next_service_date(class="form-control", type="date") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">Примечания</div>
+                <div class="card-body">
+                    {{ form.notes(class="form-control", rows="3") }}
+                </div>
+            </div>
+            
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check-circle me-1"></i>Завершить ТО
+                </button>
+                <a href="{{ url_for('maintenance.view', id=maintenance.id) }}" class="btn btn-outline-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

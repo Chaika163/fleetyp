@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёт: {{ vehicle.display_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{{ url_for('reports.index') }}">Отчёты</a></li>
+            <li class="breadcrumb-item active">{{ vehicle.registration_number }}</li>
+        </ol>
+    </nav>
+    <h1 class="page-title">Отчёт по ТС: {{ vehicle.display_name }}</h1>
+</div>
+
+<!-- Период -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">С</label>
+                <input type="date" name="start_date" class="form-control" value="{{ start_date.isoformat() }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">По</label>
+                <input type="date" name="end_date" class="form-control" value="{{ end_date.isoformat() }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary">Обновить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Основная информация -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">Информация о ТС</div>
+            <div class="card-body">
+                <div class="mb-2"><strong>{{ vehicle.brand }} {{ vehicle.model }}</strong></div>
+                <div class="mb-2">Год: {{ vehicle.year }}</div>
+                <div class="mb-2">Тип: {{ vehicle.vehicle_type.get_display_name() }}</div>
+                <div class="mb-2">Топливо: {{ vehicle.fuel_type.get_display_name() }}</div>
+                <div>Текущий пробег: <strong>{{ "{:,}".format(vehicle.current_mileage) }} км</strong></div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">Прогноз ТО</div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <span>До следующего ТО:</span>
+                    <strong class="{{ 'text-danger' if report.prediction.km_until_maintenance <= 0 else 'text-warning' if report.prediction.km_until_maintenance <= 500 else 'text-success' }}">
+                        {{ "{:,}".format(report.prediction.km_until_maintenance) }} км
+                    </strong>
+                </div>
+                {% if report.prediction.next_maintenance_date %}
+                <div>
+                    <span>Прогноз даты:</span>
+                    <strong>{{ report.prediction.next_maintenance_date.strftime('%d.%m.%Y') }}</strong>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Статистика за период -->
+    <div class="col-lg-8">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="stat-card">
+                    <div class="stat-value">{{ "{:,}".format(report.mileage.period) }}</div>
+                    <div class="stat-label">Пробег за период (км)</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="stat-card">
+                    <div class="stat-value">{{ report.maintenance.completed }}</div>
+                    <div class="stat-label">ТО за период</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="stat-card">
+                    <div class="stat-value">{{ "{:,.0f}".format(report.maintenance.cost) }} ₽</div>
+                    <div class="stat-label">Затраты на ТО</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="stat-card">
+                    <div class="stat-value">{{ "{:,.0f}".format(report.mileage.fuel_cost) }} ₽</div>
+                    <div class="stat-label">Затраты на топливо</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">Расход топлива</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-2">
+                            <span>Израсходовано:</span>
+                            <strong>{{ "{:,.1f}".format(report.mileage.fuel_consumed) }} л</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        {% if report.mileage.avg_efficiency %}
+                        <div class="mb-2">
+                            <span>Средний расход:</span>
+                            <strong>{{ "{:.1f}".format(report.mileage.avg_efficiency) }} л/100км</strong>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- История ТО -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">История ТО за период</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Тип</th>
+                                <th>Статус</th>
+                                <th>Описание</th>
+                                <th>Стоимость</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in report.maintenance.records %}
+                            <tr>
+                                <td>{{ m.scheduled_date }}</td>
+                                <td>{{ m.maintenance_type_display }}</td>
+                                <td><span class="badge {{ 'bg-success' if m.status == 'completed' else 'bg-info' }}">{{ m.status_display }}</span></td>
+                                <td>{{ m.description[:50] }}...</td>
+                                <td>{{ "{:,.0f}".format(m.total_cost) }} ₽</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center py-3 text-muted">Нет записей за период</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
